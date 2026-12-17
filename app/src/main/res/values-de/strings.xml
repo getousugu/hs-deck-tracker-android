@@ -563,4 +563,16 @@
     <string name="updates_channel">Updates</string>
     <string name="update_ready">Update bereit</string>
     <string name="update_ready_text">Tippen, um Version %1$s zu installieren.</string>
+    <string name="jp_filters">Filter (%1$d)</string>
+    <string name="jp_clear">Zurücksetzen</string>
+    <string name="jp_one">Max. 1 fehlender Typ</string>
+    <string name="jp_legend">Keine fehlende Legende</string>
+    <string name="jp_owned">Besitz ≥ 90％</string>
+    <string name="jp_dust">Max. Staub</string>
+    <string name="jp_rate">Siegquote ％</string>
+    <string name="jp_games">Min. Spiele</string>
+    <string name="jp_include">Mit Karte</string>
+    <string name="jp_exclude">Ohne Karte</string>
+    <string name="jp_summary">Besitz %1$d/%2$d · Fehlen %3$d · Legendär %4$d</string>
+    <string name="jp_unknown">Unbekannte Karten · Kosten unklar</string>
 </resources>
