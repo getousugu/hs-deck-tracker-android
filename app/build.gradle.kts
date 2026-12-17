@@ -12,7 +12,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.stroexd.hsdecktracker"
+        applicationId = "com.stroexd.hsdecktracker.jp"
         minSdk = 26
         targetSdk = 36
         // Release builds get both from the release workflow (see docs/RELEASING.md)
@@ -94,6 +94,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.service)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.mlkit.text.recognition)
+    implementation(libs.mlkit.japanese)
     implementation(libs.onnxruntime.android)
     implementation(libs.kotlinx.coroutines.android)
 
