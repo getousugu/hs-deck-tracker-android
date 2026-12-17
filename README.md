@@ -1,10 +1,11 @@
 # HS Deck Tracker JP
 
-> [!WARNING]
-> **日本語試験版4で Google Play プロテクトの有害判定の報告があり、配布を見合わせています。**
-> 原因の調査中です。旧版を含めインストールせず、保護機能を有効にしたままにしてください。導入済みの場合は使用を中止し、Google Play プロテクトの案内に従ってください。
+[権限を削減した検証版 1.5.0-audit と対応ソース](https://github.com/getousugu/hs-deck-tracker-android/releases/tag/jp-1.5.0-audit)
 
-[調査対象のソースコード・Git履歴](https://github.com/getousugu/hs-deck-tracker-android/releases/download/jp-1.5.0-test4/HS-JP-source-test4.zip)
+> [!WARNING]
+> 旧試験版4のダウンロード時に「有害」と表示されたという報告があります。警告の発生元と原因は未確定です。試験版4は配布停止中です。検証版も実機およびGoogleの判定は未確認です。警告が出た場合はインストールを中止し、保護機能を無効にしないでください。
+
+検証版ではユーザー補助による自動取得とアプリ内更新を停止しました。画面取得にはAndroidの画面共有を使用します。重ねて表示する権限と通信機能は残ります。旧試験版とは別アプリで、データは自動移行されません。リリースに添付した HS-JP-security-review-source.zip が対応ソースです。GitHub自動生成のソースには未反映の変更があります。
 
 以下は試験版4の仕様記録です。
 ## 加工別に登録する
