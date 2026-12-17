@@ -2,8 +2,8 @@
 
 ハースストーンの日本語版を対象にしたAndroid用デッキトラッカーです。手持ちのカードを登録して、環境デッキごとの不足カードと必要魔素を調べられます。対戦中は同じ端末上で残りのカードや相手のプレイを確認できます。
 
-**[日本語版APKをダウンロード（1.5.0 試験版2・約68 MiB）](https://github.com/getousugu/hs-deck-tracker-android/releases/download/jp-1.5.0-test2/HS-JP-1.5.0-test2.apk)**  
-[リリースノート](https://github.com/getousugu/hs-deck-tracker-android/releases/tag/jp-1.5.0-test2) · [対応ソース一式](https://github.com/getousugu/hs-deck-tracker-android/releases/download/jp-1.5.0-test2/HS-JP-source-test2.zip) · [上流の英語版README](https://github.com/stroexd/hs-deck-tracker-android/blob/05a5fe31877c7b738826bdb508519f0f7aa178e9/README.md)
+**[日本語版APKをダウンロード（1.5.0 試験版3・約68 MiB）](https://github.com/getousugu/hs-deck-tracker-android/releases/download/jp-1.5.0-test3/HS-JP-1.5.0-test3.apk)**  
+[リリースノート](https://github.com/getousugu/hs-deck-tracker-android/releases/tag/jp-1.5.0-test3) · [対応ソース一式](https://github.com/getousugu/hs-deck-tracker-android/releases/download/jp-1.5.0-test3/HS-JP-source-test3.zip) · [上流の英語版README](https://github.com/stroexd/hs-deck-tracker-android/blob/05a5fe31877c7b738826bdb508519f0f7aa178e9/README.md)
 
 > **試験版です。** Android 8.0以降のARM64・ARMv7向けにビルドしています。実機での動作、日本語OCRの精度、加工別の枚数判定は未検証です。最初は少数のページで結果を確認してください。
 
@@ -12,13 +12,20 @@
 1. Android端末で上のAPKを開きます。インストール元の許可を求められた場合は、ダウンロードに使ったアプリだけを許可してください。インストール後に許可を戻せます。
 2. **HS Deck Tracker JP** を起動し、設定の「アプリとカードの言語」で「日本語」を選択します。初回は通信できる状態でカードデータの読み込みを待ちます。
 3. コレクションで「ハースストーンから同期」を選びます。画面共有を許可し、ハースストーンのコレクションを横画面で開きます。
-4. 作成モードを閉じてページをゆっくりめくります。反応しない場合はオーバーレイの「このページを再読取」を押し、最大6秒間ページを動かさずに待ちます。集計を確認して「保存」を押したら画面共有を停止し、所持枚数を確認します。ゲーム内のページ操作は自分で行います。
+4. 作成モードを閉じ、ページを静止させて読み取ります。待機中のオーバーレイからも「カードを読取」で開始できます。ゲーム内の操作はすべて手動です。
+5. パネルの「−」で小さくします。上の丸は集計した種類数、下の丸が再読取ボタンです。画面を静止させて押すと、最大6秒間再確認します。✓ は集計更新、＝ は追加なし、！ は未確認です。すべてのカードが読めたことを保証する表示ではありません。カードに重なる場合は上の丸をドラッグして移動してください。
+6. 上の丸からパネルを開いて「保存」を押します。先に訂正したい場合は保存せずにアプリの「コレクション」に戻り「読み取り結果を確認・訂正」を開きます。0にした項目は同期から除外します。手動の画面共有は終了後に停止してください。
+7. 直前の同期は同じアプリプロセス内で、他の所持データ変更がない間だけ「コレクション」から取り消せます。読み取り結果が登録済みの枚数より少なくても自動で減らしません。
 
-ユーザー補助を使う場合の表示名は「HS Deck Tracker JP（画面読み取り）」です。カード詳細でのクラッシュは原因調査中です。再発した場合は設定の「直近のクラッシュ」で例外の種類と発生箇所を確認・削除できます。端末外への自動送信はありません。
+日本語の同期では全画面と、横4列×2段を想定した拡大領域を照合します。位置の異なる端末では一部を見落とす可能性があります。パックで1〜4枚しか判別できない場合は確認して保存します。画像の切り出しは端末内で行います。
+
+ユーザー補助を使う場合の表示名は「HS Deck Tracker JP（画面読み取り）」です。カード詳細で使う正規表現の構文エラーを修正しました。実機での解消は未確認です。再発した場合は設定の「直近のクラッシュ」で例外の種類と発生箇所を確認・削除できます。端末外への自動送信はありません。
 
 元版と日本語試験版は別アプリとして併用できます。データは自動移行されません。再インストールや署名の異なる版への切り替え前には、設定から「バックアップを作成」を実行してください。
 
 ## 手持ちで組めるデッキを探す
+
+環境デッキ一覧のコピーアイコンからコードを取得できます。カードの詳細で画像を押すと拡大表示します。
 
 「環境」でスタンダードまたはワイルドを選びます。魔素を使わずに組む場合は「今すぐ構築可能」を選択します。「詳細条件」では以下を組み合わせられます。
 
@@ -30,12 +37,12 @@
 
 ## 機能と検証状況
 
-| 項目 | 試験版2の状況 |
+| 項目 | 試験版3の状況 |
 | --- | --- |
 | 日本語対応 | 画面文言、ML Kit日本語モデル、濁点・半濁点、全角枚数、短いカード名への対応を追加 |
 | コレクション | スキャン、パック開封、作成・還元の既存処理に日本語の認識語を追加 |
 | デッキと対戦 | デッキ編集・コード変換、マナカーブ、カード図鑑、オーバーレイ、対戦履歴・統計を継承 |
-| JVMテスト | 上流92件、日本語版107件が合格。再読取時の重複防止、カード別の集計も検証 |
+| JVMテスト | 上流92件、日本語版127件が合格。再読取時の重複防止、カード別の集計も検証 |
 | 環境データ | 2026年12月17日のHSReplay応答38件でデッキコードの往復変換を確認。うち30件で本体の全カードIDが日本語DBに一致 |
 | APK | デバッグ署名とネイティブライブラリの16 KBアライメントを確認。端末試験は未実施 |
 
@@ -47,12 +54,12 @@
 
 ## ビルドと配布
 
-試験版2のビルドには **[HS-JP-source-test2.zip](https://github.com/getousugu/hs-deck-tracker-android/releases/download/jp-1.5.0-test2/HS-JP-source-test2.zip)** を使用してください。リリースタグ作成時のブランチには未反映の変更があり、GitHubが自動生成するソースアーカイブとは内容が異なります。
+試験版3のビルドには **[HS-JP-source-test3.zip](https://github.com/getousugu/hs-deck-tracker-android/releases/download/jp-1.5.0-test3/HS-JP-source-test3.zip)** を使用してください。ZIPにはコミット 4912111 までの履歴を含む HS-JP.bundle を同梱しています。展開後に `git clone -b feature/ja HS-JP.bundle tracker-jp` で履歴付きの作業ツリーを復元できます。リリースタグ作成時のブランチには未反映の変更があり、GitHubが自動生成するソースアーカイブとは内容が異なります。
 
 LinuxでJDK 17、Android SDK Platform 36、Build Tools 35.0.0を用意し、ANDROID_HOMEを設定して展開先で実行します。
 
 ```sh
-bash gradlew :core:test :app:assembleDebug -PversionCode=10501 -PversionName=1.5.0-test2
+bash gradlew :core:test :app:assembleDebug -PversionCode=10502 -PversionName=1.5.0-test3
 ```
 
 出力先は `app/build/outputs/apk/debug/app-debug.apk` です。試験版のアプリIDは `com.stroexd.hsdecktracker.jp.debug` です。
@@ -60,7 +67,7 @@ bash gradlew :core:test :app:assembleDebug -PversionCode=10501 -PversionName=1.5
 **配布APKのSHA-256**
 
 ```text
-97ef88bbea5bbb55977917b29586ad28698e32e12c57fbd0e07e391002f77820
+27a05f75042cc3711eccffcafe7edf5717c2da56de93877044038d5ff3d7fbca
 ```
 
 ## 原作・ライセンス
