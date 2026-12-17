@@ -38,6 +38,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import com.stroexd.hsdecktracker.core.cards.Rarity
+import com.stroexd.hsdecktracker.core.util.normalizeForSearch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -97,7 +100,7 @@ private enum class MetaSort(@StringRes val label: Int) { WINRATE(R.string.sort_w
 
 private enum class Buildable(@StringRes val label: Int) { ALL(R.string.all), COMPLETE(R.string.buildable_now), AFFORDABLE(R.string.with_my_dust) }
 
-private data class MetaRow(val deck: MetaDeck, val analysis: CraftAnalysis)
+private data class MetaRow(val deck: MetaDeck, val analysis: CraftAnalysis, val unresolved: Boolean)
 
 /** Describes what a cached snapshot was loaded for, e.g. "HSReplay · Standard · Bronze – Gold · Current patch". */
 @Composable
@@ -129,6 +132,15 @@ fun MetaScreen(navController: NavHostController) {
     var classFilter by rememberSaveable { mutableStateOf<HsClass?>(null) }
     var sort by rememberSaveable { mutableStateOf(MetaSort.WINRATE) }
     var buildable by rememberSaveable { mutableStateOf(Buildable.ALL) }
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    var maxDust by rememberSaveable { mutableStateOf("") }
+    var minWins by rememberSaveable { mutableStateOf("") }
+    var sample by rememberSaveable { mutableStateOf("") }
+    var include by rememberSaveable { mutableStateOf("") }
+    var exclude by rememberSaveable { mutableStateOf("") }
+    var one by rememberSaveable { mutableStateOf(false) }
+    var noLegend by rememberSaveable { mutableStateOf(false) }
+    var almost by rememberSaveable { mutableStateOf(false) }
     var minGames by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(format, settings.metaSource, settings.metaRankRange, settings.metaTimeRange, settings.metaCustomUrl, cardState.db.isEmpty) {
@@ -140,25 +152,46 @@ fun MetaScreen(navController: NavHostController) {
     val snapshot = metaState.snapshots[format]
     val rows by rememberComputed(snapshot, cardState.db, collection, settings.coreSetOwned, initial = emptyList<MetaRow>()) {
         snapshot?.decks.orEmpty().map { deck ->
-            MetaRow(deck, CraftingCalculator.analyze(deck.cards, deck.sideboards, collection, cardState.db, settings.collectionOptions))
+            MetaRow(deck, CraftingCalculator.analyze(deck.cards, deck.sideboards, collection, cardState.db, settings.collectionOptions),
+                deck.cards.keys.any { cardState.db.byDbfId(it) == null } || deck.sideboards.any { cardState.db.byDbfId(it.dbfId) == null })
         }
     }
     val maxGames = rows.maxOfOrNull { it.deck.totalGames ?: 0 } ?: 0
+    val wanted = normalizeForSearch(include)
+    val avoided = normalizeForSearch(exclude)
     val visible = rows
+        .filter { row ->
+            val a = row.analysis
+            (!row.unresolved || (!one && !noLegend && !almost && maxDust.isEmpty() && avoided.isEmpty())) &&
+                (!one || a.missing.size <= 1) &&
+                (!noLegend || a.missing.none { it.card.rarityType == Rarity.LEGENDARY }) &&
+                (!almost || a.ownedFraction >= 0.9) &&
+                (maxDust.toIntOrNull()?.let { a.craftableWith(it) } ?: true) &&
+                (minWins.toIntOrNull()?.let { (row.deck.winRate ?: -1.0) >= it / 100.0 } ?: true) &&
+                (sample.toIntOrNull()?.let { (row.deck.totalGames ?: -1) >= it } ?: true)
+        }
+        .filter { row ->
+            if (wanted.isEmpty() && avoided.isEmpty()) true else {
+                val ids = row.deck.cards.keys + row.deck.sideboards.map { it.dbfId }
+                val names = ids.mapNotNull { cardState.db.byDbfId(it)?.name?.let(::normalizeForSearch) }
+                (wanted.isEmpty() || names.any { wanted in it }) &&
+                    (avoided.isEmpty() || names.none { avoided in it })
+            }
+        }
         .filter { classFilter == null || it.deck.heroClass == classFilter }
         .filter { !minGames || maxGames == 0 || (it.deck.totalGames ?: 0) >= maxGames / 50 }
         .filter {
             when (buildable) {
                 Buildable.ALL -> true
-                Buildable.COMPLETE -> it.analysis.isComplete
-                Buildable.AFFORDABLE -> it.analysis.craftableWith(collection.dust)
+                Buildable.COMPLETE -> !it.unresolved && it.analysis.isComplete
+                Buildable.AFFORDABLE -> !it.unresolved && it.analysis.craftableWith(collection.dust)
             }
         }
         .let { list ->
             when (sort) {
                 MetaSort.WINRATE -> list.sortedByDescending { it.deck.winRate ?: 0.0 }
                 MetaSort.POPULARITY -> list.sortedByDescending { it.deck.totalGames ?: 0 }
-                MetaSort.DUST -> list.sortedWith(compareBy<MetaRow> { it.analysis.uncraftableMissing }.thenBy { it.analysis.dustCost })
+                MetaSort.DUST -> list.sortedWith(compareBy<MetaRow> { it.unresolved }.thenBy { it.analysis.uncraftableMissing }.thenBy { it.analysis.dustCost })
             }
         }
 
@@ -213,6 +246,51 @@ fun MetaScreen(navController: NavHostController) {
                     onClick = { if (it == null) minGames = !minGames else sort = it },
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
+            }
+            item {
+                val fields = listOf(maxDust, minWins, sample, include, exclude)
+                val switches = listOf(one, noLegend, almost)
+                val active = fields.count { it.isNotBlank() } + switches.count { it }
+                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { advanced = !advanced }) {
+                        Text(stringResource(R.string.jp_filters, active) + if (advanced) " −" else " ＋")
+                    }
+                    if (active > 0) OutlinedButton(onClick = {
+                        maxDust = ""; minWins = ""; sample = ""; include = ""; exclude = ""
+                        one = false; noLegend = false; almost = false
+                    }) { Text(stringResource(R.string.jp_clear)) }
+                }
+                if (advanced) {
+                    ChipRow(
+                        options = listOf(0, 1, 2),
+                        isSelected = { switches[it] },
+                        label = { context.getString(listOf(R.string.jp_one, R.string.jp_legend, R.string.jp_owned)[it]) },
+                        onClick = { when (it) { 0 -> one = !one; 1 -> noLegend = !noLegend; else -> almost = !almost } },
+                    )
+                    val labels = listOf(R.string.jp_dust, R.string.jp_rate, R.string.jp_games, R.string.jp_include, R.string.jp_exclude)
+                    for (indices in listOf(0..2, 3..4)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (i in indices) {
+                                OutlinedTextField(
+                                    value = fields[i], singleLine = true,
+                                    modifier = Modifier.weight(1f),
+                                    label = { Text(stringResource(labels[i])) },
+                                    onValueChange = { v ->
+                                        if (i >= 3 || v.isEmpty() || (v.all { it in '0'..'9' } && (v.toIntOrNull() ?: -1) in 0..(if (i == 1) 100 else 99999999))) {
+                                            when (i) {
+                                                0 -> maxDust = v
+                                                1 -> minWins = v
+                                                2 -> sample = v
+                                                3 -> include = v
+                                                else -> exclude = v
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
             }
             if (metaState.loading) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) }
@@ -298,7 +376,13 @@ private fun MetaDeckItem(row: MetaRow, collectionEmpty: Boolean, dust: Int, onCl
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    CraftCostLabel(row.analysis, collectionEmpty, dust)
+                    if (row.unresolved) Text(stringResource(R.string.jp_unknown), style = MaterialTheme.typography.bodySmall)
+                    else CraftCostLabel(row.analysis, collectionEmpty, dust)
+                }
+                if (!collectionEmpty && !row.unresolved) {
+                    val a = row.analysis
+                    Text(stringResource(R.string.jp_summary, a.ownedCards, a.totalCards, a.missingCount,
+                        a.missing.count { it.card.rarityType == Rarity.LEGENDARY }), style = MaterialTheme.typography.bodySmall)
                 }
                 if (!collectionEmpty && !row.analysis.isComplete) {
                     Text(
