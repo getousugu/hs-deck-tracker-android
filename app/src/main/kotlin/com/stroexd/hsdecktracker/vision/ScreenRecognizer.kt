@@ -11,6 +11,7 @@ import android.os.SystemClock
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.stroexd.hsdecktracker.appContainer
 import com.stroexd.hsdecktracker.core.data.GameLocales
@@ -40,7 +41,7 @@ fun Context.startScreenRecognition(
         source = source,
         isActive = isActive,
         maskProvider = maskProvider,
-        cyrillic = { GameLocales.isCyrillic(container.gameLocale.value) },
+        locale = { container.gameLocale.value },
         pacing = { container.capturePacing() },
         onFrame = { frame, bitmap, reused ->
             // Follows the setting live, so recording can also be switched on in the middle of a game
@@ -66,7 +67,7 @@ fun Context.startScreenRecognition(
 
 /**
  * Takes screenshots at a pace that depends on the game phase and reads them with on-device text recognition:
- * ML Kit for Latin script, PaddleOCR for [cyrillic] clients. Unchanged screens reuse the last result, and nothing is
+ * ML Kit for Latin and Japanese scripts, PaddleOCR for Cyrillic clients. Unchanged screens reuse the last result, and nothing is
  * captured while [isActive] is false, the screen is off or the device is upright (Hearthstone only runs in landscape).
  */
 class ScreenRecognizer(
@@ -74,7 +75,7 @@ class ScreenRecognizer(
     private val source: FrameSource,
     private val isActive: () -> Boolean,
     private val maskProvider: () -> Rect?,
-    private val cyrillic: () -> Boolean,
+    private val locale: () -> String,
     private val pacing: () -> CapturePacing,
     private val onFrame: (frame: OcrFrame, bitmap: Bitmap, reused: Boolean) -> Unit,
     private val onStopped: () -> Unit,
@@ -85,6 +86,8 @@ class ScreenRecognizer(
 
     private val listenerExecutor = Executor { command -> runCatching { worker.execute(command) } }
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private val japanese = lazy { TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build()) }
+    private var lastLocale: String? = null
     private var paddle: PaddleOcr? = null
     @Volatile private var paddleFailed = false
     private var pixels = IntArray(0)
@@ -112,6 +115,7 @@ class ScreenRecognizer(
             runCatching { source.stop() }
             worker.execute {
                 runCatching { recognizer.close() }
+                if (japanese.isInitialized()) runCatching { japanese.value.close() }
                 runCatching { paddle?.close() }
             }
             worker.shutdown()
@@ -161,6 +165,11 @@ class ScreenRecognizer(
             return
         }
         val now = SystemClock.elapsedRealtime()
+        val currentLocale = locale()
+        if (lastLocale != currentLocale) {
+            lastLines = null
+            lastLocale = currentLocale
+        }
         val previousLines = lastLines
         val previousPrint = lastPrint
         val aspect = width.toFloat() / height
@@ -172,7 +181,7 @@ class ScreenRecognizer(
             }
             return
         }
-        if (cyrillic() && !paddleFailed) {
+        if (GameLocales.isCyrillic(currentLocale) && !paddleFailed) {
             listenerExecutor.execute {
                 val frame = paddle()?.let { reader -> runCatching { readCyrillic(reader, capture, aspect, mask) }.getOrNull() }
                 if (frame != null) runCatching { onFrame(frame, bitmap, false) }
@@ -187,7 +196,8 @@ class ScreenRecognizer(
             }
             return
         }
-        recognizer.process(InputImage.fromBitmap(bitmap, 0))
+        val client = if (GameLocales.isJapanese(currentLocale)) japanese.value else recognizer
+        client.process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener(listenerExecutor) { text ->
                 val frame = toFrame(text, width, height, aspect, mask)
                 runCatching { onFrame(frame, bitmap, false) }
