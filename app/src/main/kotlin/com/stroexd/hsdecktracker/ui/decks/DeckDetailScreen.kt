@@ -287,7 +287,9 @@ fun LazyListScope.deckDetailContent(
     item(key = "details") {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             IssuesCard(data.issues)
-            CraftSummaryCard(
+            if (deck.cards.keys.any { db.byDbfId(it) == null } || deck.sideboards.any { db.byDbfId(it.dbfId) == null }) {
+                Text(stringResource(R.string.jp_unknown))
+            } else CraftSummaryCard(
                 analysis = data.analysis,
                 collectionEmpty = collection.isEmpty,
                 dust = collection.dust,
