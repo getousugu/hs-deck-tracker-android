@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">HS Deck Tracker</string>
+    <string name="app_name" translatable="false">HS Deck Tracker JP</string>
     <string name="class_death_knight">Death Knight</string>
     <string name="class_demon_hunter">Demon Hunter</string>
     <string name="class_druid">Druid</string>
@@ -564,4 +564,16 @@
     <string name="updates_channel">Updates</string>
     <string name="update_ready">Update ready</string>
     <string name="update_ready_text">Tap to install version %1$s.</string>
+    <string name="jp_filters">Filters (%1$d)</string>
+    <string name="jp_clear">Reset</string>
+    <string name="jp_one">Missing ≤ 1 type</string>
+    <string name="jp_legend">No missing legendary</string>
+    <string name="jp_owned">Owned ≥ 90%</string>
+    <string name="jp_dust">Max dust</string>
+    <string name="jp_rate">Min win ％</string>
+    <string name="jp_games">Min games</string>
+    <string name="jp_include">Include card</string>
+    <string name="jp_exclude">Exclude card</string>
+    <string name="jp_summary">Owned %1$d/%2$d · Missing %3$d · Legendary %4$d</string>
+    <string name="jp_unknown">Unknown cards · Cost unverified</string>
 </resources>
